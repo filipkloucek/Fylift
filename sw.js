@@ -1,4 +1,4 @@
-const CACHE = 'gym-shell-v4';   // bump to ship an update
+const CACHE = 'gym-shell-v5';   // bump to ship an update
 const SHELL = ['./', './index.html'];
 
 self.addEventListener('install', (e) => {
