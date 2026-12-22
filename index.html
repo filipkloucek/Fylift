@@ -120,6 +120,23 @@ h1 { margin: 2px 0 8px; font-size: 34px; line-height: 1.1; letter-spacing: .3px;
 .er .rm { color: #ff453a; }
 .er .rm svg { width: 20px; height: 20px; }
 .er.dn .ck { background: var(--accent); box-shadow: none; color: var(--ink); transform: scale(1.06); }
+.tabs { display: flex; gap: 8px; margin: 6px 16px 0; }
+.tabs .seg { position: relative; flex: 1; min-width: 0; margin: 0; overflow-x: auto; scrollbar-width: none; }
+.tabs .seg::-webkit-scrollbar { display: none; }
+.tabs .seg button { flex: 1 0 auto; padding: 0 14px; white-space: nowrap; }
+.tabs .mng { flex: none; width: 44px; border-radius: 12px; background: var(--card); display: grid; place-items: center; }
+.tabs .mng svg { width: 20px; height: 20px; }
+.empty { margin: 14px 4px 2px; font-size: 14px; color: var(--muted); text-align: center; }
+.hl { align-items: center; gap: 10px; }
+.hl span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.ib { flex: none; width: 36px; height: 36px; display: grid; place-items: center; color: var(--muted); }
+.ib svg { width: 20px; height: 20px; }
+.ib.red { color: #ff453a; }
+.ib:disabled { opacity: .25; }
+.dr { display: flex; gap: 4px; align-items: center; margin-top: 8px; }
+.sh .dr input[type=text] { flex: 1; min-width: 0; }
+.pre { display: flex; gap: 8px; flex-wrap: wrap; }
+.pre button { height: 40px; padding: 0 14px; border-radius: 12px; background: rgba(255,255,255,.08); font-size: 14px; font-weight: 600; }
 </style>
 </head>
 <body>
@@ -136,15 +153,20 @@ const uid = () => Math.random().toString(36).slice(2, 9);
 const ex = (name, s, r, w) => ({ id: uid(), name, d: 0, s, r, w });
 const QUOTES = ['Disciplína je tichá síla.', 'Dnes o jednu sérii víc.', 'Žádné výmluvy. Jen práce.', 'Pomalu, ale každý den.', 'Silný se nerodí, silný se staví.', 'Až ostatní spí, ty makáš.'];
 const DEF = () => ({ name: '', accent: '#e8e2d6', bg: '#000000', cover: '', qi: 0, rest: 1, tab: 'upper', quotes: QUOTES.slice(), log: [],
+  days: [{ id: 'upper', name: 'Upper' }, { id: 'lower', name: 'Lower' }],
   prog: { upper: [ex('Bench press', 3, 8, 40), ex('Tlaky na ramena', 3, 10, 20), ex('Stahování kladky', 3, 10, 45), ex('Přítahy v předklonu', 3, 8, 40)],
           lower: [ex('Dřepy', 3, 8, 60), ex('Rumunský mrtvý tah', 3, 10, 50), ex('Leg press', 3, 12, 100), ex('Výpony', 3, 15, 40)] } });
 const KEY = 'gym-v1';
 let d; try { d = { ...DEF(), ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { d = DEF(); }
-['upper', 'lower'].forEach((k) => d.prog[k].forEach((e) => {   // older saves kept one row per set: fold them into one row
+Object.values(d.prog).forEach((list) => list.forEach((e) => {   // older saves kept one row per set: fold them into one row
   if (!Array.isArray(e.sets)) return;
   const rs = e.sets.map((q) => parseFloat(q.r) || 0).filter(Boolean), ws = e.sets.map((q) => q.w).filter((w) => w !== '' && w != null);
   e.s = e.sets.length; e.r = rs.length ? String(Math.round(rs.reduce((x, y) => x + y, 0) / rs.length)) : ''; e.w = ws.length ? ws[0] : ''; delete e.sets;
 }));
+d.days.forEach((x) => { d.prog[x.id] = d.prog[x.id] || []; });
+if (!d.days.some((x) => x.id === d.tab)) d.tab = d.days[0].id;
+d.log.forEach((l) => { if (l.name == null) l.name = l.type === 'lower' ? 'Lower' : 'Upper'; });   // older history had only the type
+const dayName = (n) => String(n || '').trim() || 'Trénink';
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch { toast('Nelze uložit, úložiště je plné.'); } };
 let tt; function toast(m) { const e = $('#toast'); e.textContent = m; e.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => e.classList.remove('show'), 2600); }
 
@@ -178,15 +200,16 @@ function streak() {
   return n;
 }
 const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7"/></svg>';
+const TRASH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>';
 const row = (e) => `<div class="er${e.d ? ' dn' : ''}" data-e="${e.id}">
   <input class="nm" data-f="name" value="${esc(e.name)}" placeholder="Cvik">
   <input inputmode="numeric" data-f="s" value="${esc(e.s)}" placeholder="0" aria-label="Série">
   <input inputmode="numeric" data-f="r" value="${esc(e.r)}" placeholder="0" aria-label="Opakování">
   <input inputmode="decimal" data-f="w" value="${esc(e.w)}" placeholder="0" aria-label="Kilogramy">
-  ${editing ? '<button class="rm" data-a="delex" aria-label="Smazat cvik"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>' : `<button class="ck" data-a="exdone" aria-label="Hotovo">${CHECK}</button>`}</div>`;
+  ${editing ? `<button class="rm" data-a="delex" aria-label="Smazat cvik">${TRASH}</button>` : `<button class="ck" data-a="exdone" aria-label="Hotovo">${CHECK}</button>`}</div>`;
 const group = () => `<div class="grp"><div class="lh"><span>Cviky</span><button data-a="edit">${editing ? 'Hotovo' : 'Upravit'}</button></div>
   <div class="er eh"><span class="n">Cvik</span><span>Série</span><span>Opak.</span><span>Kg</span><span></span></div>
-  ${d.prog[d.tab].map(row).join('')}</div>`;
+  ${d.prog[d.tab].map(row).join('') || '<p class="empty">Zatím žádné cviky. Přidej první tlačítkem níže.</p>'}</div>`;
 
 function render() {
   theme();
@@ -199,10 +222,13 @@ function render() {
     <h1>${hi}</h1>
     <p class="quote" data-a="q">${esc(d.quotes[d.qi % (d.quotes.length || 1)] || '')}</p>
     <button class="chips" data-a="hist"><span class="stk">${FLAME}Streak <b>${streak()}</b></span><span>Tento týden <b>${st.week}</b></span><span>Celkem <b>${st.total}</b></span><span>Historie ›</span></button></header>
-  <div class="seg">${['upper', 'lower'].map((t) => `<button data-a="tab" data-t="${t}" class="${d.tab === t ? 'on' : ''}">${t === 'upper' ? 'Upper' : 'Lower'}</button>`).join('')}</div>
+  <div class="tabs"><div class="seg">${d.days.map((x) => `<button data-a="tab" data-t="${x.id}" class="${d.tab === x.id ? 'on' : ''}">${esc(dayName(x.name))}</button>`).join('')}</div>
+    <button class="mng" data-a="days" aria-label="Moje tréninky"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button></div>
   <div class="prog">${progHTML()}</div>
   ${group()}
   <div class="acts"><button class="btn ghost" data-a="addex">+ Přidat cvik</button><button class="btn" data-a="fin">Dokončit trénink</button></div>`;
+  const seg = $('.seg'), on = $('.seg .on');
+  seg.scrollLeft = on.offsetLeft - (seg.clientWidth - on.offsetWidth) / 2;
 }
 
 $('#app').addEventListener('click', (e) => {
@@ -217,6 +243,7 @@ $('#app').addEventListener('click', (e) => {
   else if (a === 'fin') finish();
   else if (a === 'set') openSettings();
   else if (a === 'hist') openHistory();
+  else if (a === 'days') openDays();
 });
 $('#app').addEventListener('input', (e) => {
   const f = e.target.dataset.f; if (!f) return;
@@ -229,7 +256,7 @@ function finish() {
   const list = d.prog[d.tab], dn = list.filter((e) => e.d);
   if (!dn.length) return toast('Nejdřív odškrtni aspoň jeden cvik.');
   const vol = dn.reduce((a, e) => a + evol(e), 0), sets = dn.reduce((a, e) => a + num(e.s), 0);
-  d.log.unshift({ t: Date.now(), type: d.tab, ex: dn.length, sets, vol: Math.round(vol) }); d.log = d.log.slice(0, 300);
+  d.log.unshift({ t: Date.now(), type: d.tab, name: dayName(d.days.find((x) => x.id === d.tab).name), ex: dn.length, sets, vol: Math.round(vol) }); d.log = d.log.slice(0, 300);
   list.forEach((e) => { e.d = 0; }); editing = false; save(); render(); window.scrollTo(0, 0);
   toast(`Trénink hotový. Streak ${streak()}, zvednuto ${fmtKg(vol)} kg.`);
 }
@@ -250,24 +277,66 @@ function openSettings() {
    <div class="acts" style="margin:20px 0 0"><button class="btn" data-x>Hotovo</button></div>`);
 }
 function openHistory() {
-  const rows = d.log.slice(0, 40).map((l) => `<div class="hl"><span>${new Date(l.t).toLocaleDateString('cs-CZ', { weekday: 'short', day: 'numeric', month: 'numeric' })} · ${l.type === 'upper' ? 'Upper' : 'Lower'}</span><small>${l.ex ? l.ex + ' cviků' : l.sets + ' sérií'} · ${fmtKg(l.vol)} kg</small></div>`).join('');
+  const rows = d.log.map((l, i) => `<div class="hl"><span>${new Date(l.t).toLocaleDateString('cs-CZ', { weekday: 'short', day: 'numeric', month: 'numeric' })} · ${esc(l.name)}</span><small>${l.ex ? l.ex + ' cviků' : l.sets + ' sérií'} · ${fmtKg(l.vol)} kg</small><button class="ib red" data-del="${i}" aria-label="Smazat trénink">${TRASH}</button></div>`).join('');
   sheet(`<h2>Historie</h2>${rows || '<p style="color:var(--muted)">Zatím žádný dokončený trénink.</p>'}`);
+}
+const PRESETS = {
+  'Push / Pull / Legs': [['Push', ['Bench press', 'Tlaky na ramena', 'Upažování', 'Tricepsové stahování']], ['Pull', ['Stahování kladky', 'Přítahy v předklonu', 'Face pull', 'Bicepsový zdvih']], ['Legs', ['Dřepy', 'Rumunský mrtvý tah', 'Leg press', 'Výpony']]],
+  'Upper / Lower': [['Upper', ['Bench press', 'Tlaky na ramena', 'Stahování kladky', 'Přítahy v předklonu']], ['Lower', ['Dřepy', 'Rumunský mrtvý tah', 'Leg press', 'Výpony']]],
+  'Full body': [['Full body', ['Dřepy', 'Bench press', 'Přítahy v předklonu', 'Tlaky na ramena', 'Rumunský mrtvý tah']]],
+};
+const arrow = (path) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`;
+function openDays() {
+  const rows = d.days.map((x, i) => `<div class="dr"><input type="text" data-day="${x.id}" value="${esc(x.name)}" placeholder="Název (např. Push)" autocomplete="off">
+    <button class="ib" data-up="${i}" aria-label="Posunout nahoru" ${i ? '' : 'disabled'}>${arrow('m6 15 6-6 6 6')}</button>
+    <button class="ib red" data-rm="${x.id}" aria-label="Smazat" ${d.days.length > 1 ? '' : 'disabled'}>${TRASH}</button></div>`).join('');
+  sheet(`<h2>Moje tréninky</h2>${rows}
+   <div class="acts" style="margin:12px 0 0"><button class="btn ghost" data-add>+ Vlastní trénink</button></div>
+   <label>Přidat hotové rozdělení</label><div class="pre">${Object.keys(PRESETS).map((k) => `<button data-pre="${k}">${k}</button>`).join('')}</div>
+   <div class="acts" style="margin:20px 0 0"><button class="btn" data-x>Hotovo</button></div>`);
+}
+function keep(open) { const y = $('.sh').scrollTop; open(); $('#sheet').classList.add('open'); $('.sh').style.transition = 'none'; $('.sh').scrollTop = y; }
+function addDay(name, names) {
+  const id = uid();
+  d.days.push({ id, name }); d.prog[id] = names.map((n) => ex(n, 3, 10, ''));
+  return id;
 }
 $('#sheet').addEventListener('click', (e) => {
   const t = e.target;
   if (t.closest('[data-x]')) return closeSheet();
+  const del = t.closest('[data-del]');
+  if (del) {
+    if (!confirm('Smazat tenhle trénink z historie?')) return;
+    d.log.splice(+del.dataset.del, 1); save(); render(); return keep(openHistory);
+  }
+  const up = t.closest('[data-up]'), rm = t.closest('[data-rm]'), pre = t.closest('[data-pre]');
+  if (up) { const i = +up.dataset.up; [d.days[i - 1], d.days[i]] = [d.days[i], d.days[i - 1]]; save(); return keep(openDays); }
+  if (rm) {
+    const x = d.days.find((q) => q.id === rm.dataset.rm);
+    if (d.days.length < 2 || !confirm(`Smazat trénink „${dayName(x.name)}“ i s jeho cviky? Historie zůstane.`)) return;
+    d.days = d.days.filter((q) => q !== x); delete d.prog[x.id];
+    if (d.tab === x.id) d.tab = d.days[0].id;
+    editing = false; save(); return keep(openDays);
+  }
+  if (t.closest('[data-add]')) { const id = addDay('', []); d.tab = id; editing = false; save(); keep(openDays); return $(`[data-day="${id}"]`).focus(); }
+  if (pre) {
+    const fresh = PRESETS[pre.dataset.pre].filter(([n]) => !d.days.some((x) => dayName(x.name).toLowerCase() === n.toLowerCase()));
+    if (!fresh.length) return toast('Tyhle tréninky už máš.');
+    const ids = fresh.map(([n, list]) => addDay(n, list));
+    d.tab = ids[0]; editing = false; save(); keep(openDays); return toast(`Přidáno: ${fresh.map(([n]) => n).join(', ')}`);
+  }
   const c = t.closest('[data-c]'), bg = t.closest('[data-bg]'), p = t.closest('[data-p]'), rr = t.closest('[data-r]');
   if (c) { d.accent = c.dataset.c; $('#cc').value = d.accent; }
   else if (bg) d.bg = bg.dataset.bg;
   else if (rr) d.rest = +rr.dataset.r;
   else if (p) { if (p.dataset.p === 'pick') return $('#pic').click(); d.cover = ''; }
   else return;
-  save(); theme(); openSettingsKeep();
+  save(); theme(); keep(openSettings);
 });
-function openSettingsKeep() { const y = $('.sh').scrollTop; openSettings(); $('#sheet').classList.add('open'); $('.sh').style.transition = 'none'; $('.sh').scrollTop = y; }
 $('#sheet').addEventListener('input', (e) => {
   const t = e.target;
-  if (t.id === 'nm') d.name = t.value; else if (t.id === 'cc') { d.accent = t.value; theme(); }
+  if (t.dataset.day) d.days.find((x) => x.id === t.dataset.day).name = t.value;
+  else if (t.id === 'nm') d.name = t.value; else if (t.id === 'cc') { d.accent = t.value; theme(); }
   else if (t.id === 'qs') { d.quotes = t.value.split('\n').map((q) => q.trim()).filter(Boolean); d.qi = 0; } else return;
   save();
 });
@@ -278,7 +347,7 @@ $('#pic').addEventListener('change', (e) => {
     const k = Math.min(1, 1000 / im.width), c = document.createElement('canvas');
     c.width = im.width * k; c.height = im.height * k; c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
     d.cover = c.toDataURL('image/jpeg', .72); URL.revokeObjectURL(im.src); save(); render();
-    if ($('#sheet').classList.contains('open')) openSettingsKeep();
+    if ($('#sheet').classList.contains('open')) keep(openSettings);
   };
   im.src = URL.createObjectURL(f);
 });
