@@ -136,17 +136,17 @@ h1 { margin: 2px 0 8px; font-size: 34px; line-height: 1.1; letter-spacing: .3px;
 .pre button { height: 40px; padding: 0 14px; border-radius: 12px; background: rgba(255,255,255,.08); font-size: 14px; font-weight: 600; }
 .body { margin: 12px 16px; padding: 14px 12px; background: var(--card); border-radius: 20px; box-shadow: inset 0 0 0 .5px var(--line); text-align: center; }
 .figs { display: flex; justify-content: center; gap: 28px; }
-.figs figure { margin: 0; font-size: 11px; color: var(--muted); }
-.figs svg { width: 96px; height: 211px; margin-bottom: 4px; }
+.figs figure { margin: 0; }
+.figs svg { width: 96px; height: 211px; display: block; }
 .sil { fill: rgba(255,255,255,.08); }
 .m { fill: rgba(255,255,255,.13); transition: fill .3s, fill-opacity .3s; }
 .m.p { fill: var(--accent); }
 .m.q { fill: var(--accent); fill-opacity: .4; }
-.body p { margin: 10px 0 0; font-size: 13px; line-height: 1.4; color: var(--muted); }
-.body p b { color: var(--text); font-weight: 600; }
-.body .unk { text-decoration: underline; color: var(--text); }
 .er .mu { grid-column: 1 / -1; text-align: left; padding: 0 4px 4px; font-size: 12px; color: var(--muted); }
 .pre .on { background: var(--accent); color: var(--ink); }
+.logo { position: absolute; top: calc(var(--st) + 12px); left: 18px; height: 38px; display: flex; align-items: center; gap: 9px; }
+.logo b { display: block; font-size: 13px; line-height: 1.1; font-weight: 800; letter-spacing: 3.5px; }
+.logo small { display: block; font: italic 11px/1.2 ui-serif, "New York", Georgia, serif; color: var(--muted); }
 </style>
 </head>
 <body>
@@ -257,22 +257,18 @@ const FRONT = { traps: 'M44 36L43 41L34 42Q40 40 44 36Z', sh: 'M32 43Q22 44 20 5
 const BACK = { traps: 'M50 35L44 37L34 43Q42 46 46 56L50 68Z', sh: 'M32 44Q22 44 20 53L20 62Q28 60 33 49Z', back: 'M34 50Q31 62 36 76L47 86L49 71Q43 62 42 48Z',
   tri: 'M20 64Q27 60 29 66L25 84Q19 88 18 82Z', fore: 'M17 89Q24 87 23 93L17 115Q11 118 12 112Z', low: 'M49 76L40 82Q37 92 39 98L49 101Z',
   glute: 'M49 103Q37 98 33 110Q32 124 41 127Q49 126 49 118Z', ham: 'M34 130Q33 146 37 161Q43 165 46 160Q49 144 47 130Q41 133 34 130Z', calf: 'M36 169Q31 178 36 192Q41 196 44 190Q48 178 44 169Q40 166 36 169Z' };
-function figure(shapes, main, help, label) {
+function figure(shapes, main, help) {
   const half = `<path class="sil" d="${SIL}"/>` + Object.entries(shapes).map(([k, p]) => `<path class="m${main.has(k) ? ' p' : help.has(k) ? ' q' : ''}" d="${p}"/>`).join('');
-  return `<figure><svg viewBox="0 0 100 220" aria-hidden="true"><ellipse class="sil" cx="50" cy="20" rx="11" ry="14"/>${half}<g transform="matrix(-1 0 0 1 100 0)">${half}</g></svg>${label}</figure>`;
+  return `<figure><svg viewBox="0 0 100 220" aria-hidden="true"><ellipse class="sil" cx="50" cy="20" rx="11" ry="14"/>${half}<g transform="matrix(-1 0 0 1 100 0)">${half}</g></svg></figure>`;
 }
 function bodyHTML() {
-  const main = new Set(), help = new Set(), unknown = [];
+  const main = new Set(), help = new Set();
   d.prog[d.tab].forEach((e) => {
     const [a, b] = muscles(e);
     a.forEach((k) => main.add(k)); b.forEach((k) => help.add(k));
-    if (!a.length && !Array.isArray(e.m) && String(e.name).trim()) unknown.push(e);
   });
   main.forEach((k) => help.delete(k));
-  const names = (set) => Object.keys(MUS).filter((k) => set.has(k)).map((k) => MUS[k]).join(', ');
-  return `<div class="figs">${figure(FRONT, main, help, 'Zepředu')}${figure(BACK, main, help, 'Zezadu')}</div>
-    <p>${main.size ? `Hlavně: <b>${names(main)}</b>` : 'Přidej cviky a uvidíš, co procvičíš.'}${help.size ? `<br>Pomocně: ${names(help)}` : ''}</p>
-    ${unknown.length ? `<p>Tyhle cviky neznám, klepni a vyber partie: ${unknown.map((e) => `<button class="unk" data-a="mus" data-id="${e.id}">${esc(e.name)}</button>`).join(', ')}</p>` : ''}`;
+  return `<div class="figs">${figure(FRONT, main, help)}${figure(BACK, main, help)}</div>`;
 }
 const muText = (e) => muscles(e)[0].map((k) => MUS[k]).join(', ') || 'nevybráno';
 let musId = null;
@@ -299,6 +295,7 @@ function render() {
   const hi = 'Vítej' + (d.name ? ', ' + esc(d.name) : '');
   const cs = d.cover ? `background-image:linear-gradient(180deg,rgba(0,0,0,.25),var(--bg) 96%),url(${d.cover})` : '';
   $('#app').innerHTML = `<header class="cover" style="${cs}">
+    <div class="logo" role="img" aria-label="Fylift by Filip"><span><b>FYLIFT</b><small>by Filip</small></span></div>
     <button class="gear" data-a="set" aria-label="Vzhled a motivace"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button>
     <div class="date">${new Date().toLocaleDateString('cs-CZ', { weekday: 'long', day: 'numeric', month: 'long' })}</div>
     <h1>${hi}</h1>
