@@ -102,9 +102,6 @@ h1 { margin: 2px 0 8px; font-size: 34px; line-height: 1.1; letter-spacing: .3px;
 .exd { width: 100%; height: 46px; margin-top: 12px; border-radius: 14px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 16px; font-weight: 700; background: rgba(255,255,255,.08); color: var(--muted); transition: background .25s, color .25s; }
 .exd svg { width: 20px; height: 20px; }
 .exd.on { background: var(--accent); color: var(--ink); }
-.pl2 { display: flex; gap: 10px; }
-.pl2 button { width: 52px; height: 40px; border-radius: 12px; background: rgba(255,255,255,.08); font-weight: 700; }
-.pl2 .on { background: var(--accent); color: var(--ink); }
 .grp { margin: 12px 16px; padding: 12px 10px 14px; background: var(--card); border-radius: 20px; box-shadow: inset 0 0 0 .5px var(--line); }
 .lh { display: flex; justify-content: space-between; align-items: center; padding: 0 4px 6px; font-size: 19px; font-weight: 700; }
 .lh button { font-size: 15px; font-weight: 600; color: var(--accent); padding: 4px 6px; }
@@ -137,6 +134,19 @@ h1 { margin: 2px 0 8px; font-size: 34px; line-height: 1.1; letter-spacing: .3px;
 .sh .dr input[type=text] { flex: 1; min-width: 0; }
 .pre { display: flex; gap: 8px; flex-wrap: wrap; }
 .pre button { height: 40px; padding: 0 14px; border-radius: 12px; background: rgba(255,255,255,.08); font-size: 14px; font-weight: 600; }
+.body { margin: 12px 16px; padding: 14px 12px; background: var(--card); border-radius: 20px; box-shadow: inset 0 0 0 .5px var(--line); text-align: center; }
+.figs { display: flex; justify-content: center; gap: 28px; }
+.figs figure { margin: 0; }
+.figs svg { width: 96px; height: 211px; display: block; }
+.sil { fill: rgba(255,255,255,.08); }
+.m { fill: rgba(255,255,255,.13); transition: fill .3s, fill-opacity .3s; }
+.m.p { fill: var(--accent); }
+.m.q { fill: var(--accent); fill-opacity: .4; }
+.er .mu { grid-column: 1 / -1; text-align: left; padding: 0 4px 4px; font-size: 12px; color: var(--muted); }
+.pre .on { background: var(--accent); color: var(--ink); }
+.logo { position: absolute; top: calc(var(--st) + 12px); left: 18px; height: 38px; display: flex; align-items: center; gap: 9px; }
+.logo b { display: block; font-size: 13px; line-height: 1.1; font-weight: 800; letter-spacing: 3.5px; }
+.logo small { display: block; font: italic 11px/1.2 ui-serif, "New York", Georgia, serif; color: var(--muted); }
 </style>
 </head>
 <body>
@@ -152,7 +162,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const uid = () => Math.random().toString(36).slice(2, 9);
 const ex = (name, s, r, w) => ({ id: uid(), name, d: 0, s, r, w });
 const QUOTES = ['Disciplína je tichá síla.', 'Dnes o jednu sérii víc.', 'Žádné výmluvy. Jen práce.', 'Pomalu, ale každý den.', 'Silný se nerodí, silný se staví.', 'Až ostatní spí, ty makáš.'];
-const DEF = () => ({ name: '', accent: '#e8e2d6', bg: '#000000', cover: '', qi: 0, rest: 1, tab: 'upper', quotes: QUOTES.slice(), log: [],
+const DEF = () => ({ name: '', accent: '#e8e2d6', bg: '#000000', cover: '', qi: 0, tab: 'upper', quotes: QUOTES.slice(), log: [],
   days: [{ id: 'upper', name: 'Upper' }, { id: 'lower', name: 'Lower' }],
   prog: { upper: [ex('Bench press', 3, 8, 40), ex('Tlaky na ramena', 3, 10, 20), ex('Stahování kladky', 3, 10, 45), ex('Přítahy v předklonu', 3, 8, 40)],
           lower: [ex('Dřepy', 3, 8, 60), ex('Rumunský mrtvý tah', 3, 10, 50), ex('Leg press', 3, 12, 100), ex('Výpony', 3, 15, 40)] } });
@@ -192,21 +202,89 @@ function stats() {
 }
 const FLAME = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2s5 4.5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-6 1-8.5z"/></svg>';
 const dayNo = (t) => { const x = new Date(t); return Math.floor((t - x.getTimezoneOffset() * 60000) / 864e5); };
-/* Streak = workout days in a row; up to `rest` days off between two workouts keep it alive. */
+/* Streak = weeks in a row (Mon–Sun) with at least one workout. The running week can still be empty without breaking it. */
+const weekNo = (t) => Math.floor((dayNo(t) + 3) / 7);
 function streak() {
-  const days = [...new Set(d.log.map((l) => dayNo(l.t)))].sort((a, b) => b - a), g = (d.rest ?? 1) + 1;
-  if (!days.length || dayNo(Date.now()) - days[0] > g) return 0;
-  let n = 1; for (let i = 1; i < days.length && days[i - 1] - days[i] <= g; i++) n++;
+  const weeks = new Set(d.log.map((l) => weekNo(l.t)));
+  let w = weekNo(Date.now()), n = 0;
+  if (!weeks.has(w)) w--;
+  while (weeks.has(w)) { n++; w--; }
   return n;
 }
 const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7"/></svg>';
 const TRASH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>';
+/* ---------- muscle figure ---------- */
+const MUS = { chest: 'Prsa', sh: 'Ramena', bi: 'Biceps', tri: 'Triceps', fore: 'Předloktí', abs: 'Břicho', traps: 'Trapézy', back: 'Záda', low: 'Spodní záda', glute: 'Zadek', quad: 'Přední stehna', ham: 'Zadní stehna', calf: 'Lýtka' };
+/* First match wins: [pattern on the name without diacritics, main muscles, helper muscles] */
+const RULES = [
+  [/leg curl|zakopav|hamstring/, 'ham', ''],
+  [/predkop|leg ext/, 'quad', ''],
+  [/zapesti|predlokt|wrist/, 'fore', ''],
+  [/triceps|francouz|skull/, 'tri', ''],
+  [/bicep|curl/, 'bi', 'fore'],
+  [/zakopnut|glute kick/, 'glute', 'ham'],
+  [/face ?pull|rear delt|reverse (fly|pec)|zadni (delt|ramen)|(upazov|rozpazov).*predklon/, 'sh', 'traps back'],
+  [/shrug|krceni ramen/, 'traps', 'fore'],
+  [/k brade|upright row/, 'sh traps', 'bi'],
+  [/upazov|predpazov|(lateral|lat|front) raise/, 'sh', ''],
+  [/vypon|calf|calves|lytk/, 'calf', ''],
+  [/rumun|romanian|rdl|stiff/, 'ham glute', 'low'],
+  [/mrtv|deadlift/, 'glute ham low', 'back traps quad fore'],
+  [/hip thrust|glute|hyzd|zadek/, 'glute', 'ham'],
+  [/abdukc|unozov|abduct/, 'glute', ''],
+  [/addukc|prinozov|adduct/, 'quad', ''],
+  [/leg ?press/, 'quad glute', 'ham'],
+  [/drep|squat|vypad|lunge|hack|bulhar|step ?up/, 'quad glute', 'ham low'],
+  [/hyperext|back ext|spodni zada/, 'low', 'glute ham'],
+  [/plank|brich|\babs?\b|crunch|sed.?leh|leh.?sed|zvedani nohou|leg raise|russian/, 'abs', ''],
+  [/ramen|overhead|military|\bohp\b|shoulder|arnold/, 'sh', 'tri traps'],
+  [/rozpaz|fly|peck|pec ?deck/, 'chest', 'sh'],
+  [/bench|chest|prsa|prsni|klik|push.?up|\bdips?\b|(tlak|press).*(lavic|hrudnik)/, 'chest', 'tri sh'],
+  [/shyb|pull.?up|chin.?up|pull.?down|stahovan|pritah|veslov|\brow(s|ing)?\b|\blat\b|pullover/, 'back', 'bi traps fore'],
+  [/tlak|press/, 'chest', 'tri sh'],
+];
+const plain = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+function muscles(e) {
+  if (Array.isArray(e.m)) return [e.m, []];
+  const n = plain(e.name), r = RULES.find((q) => q[0].test(n));
+  return r ? [r[1].split(' '), r[2].split(' ').filter(Boolean)] : [[], []];
+}
+/* Each shape is drawn for the left half and mirrored to the right. */
+const SIL = 'M50 34H44L42 38Q30 39 24 44Q18 49 18 60L14 88L9 116Q6 126 11 128Q16 129 17 120L24 94L29 70L33 88Q34 98 31 110Q29 130 33 154L35 166Q32 178 35 192L38 208Q33 216 38 217H47L47 196Q50 178 47 164L49 130L50 118Z';
+const FRONT = { traps: 'M44 36L43 41L34 42Q40 40 44 36Z', sh: 'M32 43Q22 44 20 53L20 62Q27 60 31 52Z', chest: 'M49 45H37Q32 49 31 58Q37 66 49 62Z',
+  bi: 'M20 64Q27 60 28 66L24 84Q19 87 18 82Z', fore: 'M17 89Q24 87 23 93L17 115Q11 118 12 112Z', abs: 'M49 66H40Q38 80 40 94Q43 104 49 107Z',
+  quad: 'M39 109Q33 113 32 128Q32 146 36 160Q43 164 46 158Q49 132 47 118Z', calf: 'M36 170Q33 180 37 194L41 204L43 190Q44 176 41 169Z' };
+const BACK = { traps: 'M50 35L44 37L34 43Q42 46 46 56L50 68Z', sh: 'M32 44Q22 44 20 53L20 62Q28 60 33 49Z', back: 'M34 50Q31 62 36 76L47 86L49 71Q43 62 42 48Z',
+  tri: 'M20 64Q27 60 29 66L25 84Q19 88 18 82Z', fore: 'M17 89Q24 87 23 93L17 115Q11 118 12 112Z', low: 'M49 76L40 82Q37 92 39 98L49 101Z',
+  glute: 'M49 103Q37 98 33 110Q32 124 41 127Q49 126 49 118Z', ham: 'M34 130Q33 146 37 161Q43 165 46 160Q49 144 47 130Q41 133 34 130Z', calf: 'M36 169Q31 178 36 192Q41 196 44 190Q48 178 44 169Q40 166 36 169Z' };
+function figure(shapes, main, help) {
+  const half = `<path class="sil" d="${SIL}"/>` + Object.entries(shapes).map(([k, p]) => `<path class="m${main.has(k) ? ' p' : help.has(k) ? ' q' : ''}" d="${p}"/>`).join('');
+  return `<figure><svg viewBox="0 0 100 220" aria-hidden="true"><ellipse class="sil" cx="50" cy="20" rx="11" ry="14"/>${half}<g transform="matrix(-1 0 0 1 100 0)">${half}</g></svg></figure>`;
+}
+function bodyHTML() {
+  const main = new Set(), help = new Set();
+  d.prog[d.tab].forEach((e) => {
+    const [a, b] = muscles(e);
+    a.forEach((k) => main.add(k)); b.forEach((k) => help.add(k));
+  });
+  main.forEach((k) => help.delete(k));
+  return `<div class="figs">${figure(FRONT, main, help)}${figure(BACK, main, help)}</div>`;
+}
+const muText = (e) => muscles(e)[0].map((k) => MUS[k]).join(', ') || 'nevybráno';
+let musId = null;
+function openMuscles() {
+  const e = find(musId), on = muscles(e)[0];
+  sheet(`<h2>${esc(e.name || 'Cvik')}</h2><label>Které partie cvik procvičuje?</label>
+   <div class="pre">${Object.entries(MUS).map(([k, n]) => `<button data-mu="${k}" class="${on.includes(k) ? 'on' : ''}">${n}</button>`).join('')}</div>
+   ${Array.isArray(e.m) ? '<div class="acts" style="margin:20px 0 0"><button class="btn ghost" data-auto>Určit automaticky podle názvu</button></div>' : ''}
+   <div class="acts" style="margin:12px 0 0"><button class="btn" data-x>Hotovo</button></div>`);
+}
 const row = (e) => `<div class="er${e.d ? ' dn' : ''}" data-e="${e.id}">
   <input class="nm" data-f="name" value="${esc(e.name)}" placeholder="Cvik">
   <input inputmode="numeric" data-f="s" value="${esc(e.s)}" placeholder="0" aria-label="Série">
   <input inputmode="numeric" data-f="r" value="${esc(e.r)}" placeholder="0" aria-label="Opakování">
   <input inputmode="decimal" data-f="w" value="${esc(e.w)}" placeholder="0" aria-label="Kilogramy">
-  ${editing ? `<button class="rm" data-a="delex" aria-label="Smazat cvik">${TRASH}</button>` : `<button class="ck" data-a="exdone" aria-label="Hotovo">${CHECK}</button>`}</div>`;
+  ${editing ? `<button class="rm" data-a="delex" aria-label="Smazat cvik">${TRASH}</button>` : `<button class="ck" data-a="exdone" aria-label="Hotovo">${CHECK}</button>`}${editing ? `<button class="mu" data-a="mus">Partie: ${esc(muText(e))} ›</button>` : ''}</div>`;
 const group = () => `<div class="grp"><div class="lh"><span>Cviky</span><button data-a="edit">${editing ? 'Hotovo' : 'Upravit'}</button></div>
   <div class="er eh"><span class="n">Cvik</span><span>Série</span><span>Opak.</span><span>Kg</span><span></span></div>
   ${d.prog[d.tab].map(row).join('') || '<p class="empty">Zatím žádné cviky. Přidej první tlačítkem níže.</p>'}</div>`;
@@ -217,14 +295,16 @@ function render() {
   const hi = 'Vítej' + (d.name ? ', ' + esc(d.name) : '');
   const cs = d.cover ? `background-image:linear-gradient(180deg,rgba(0,0,0,.25),var(--bg) 96%),url(${d.cover})` : '';
   $('#app').innerHTML = `<header class="cover" style="${cs}">
+    <div class="logo" role="img" aria-label="Fylift by Filip"><span><b>FYLIFT</b><small>by Filip</small></span></div>
     <button class="gear" data-a="set" aria-label="Vzhled a motivace"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button>
     <div class="date">${new Date().toLocaleDateString('cs-CZ', { weekday: 'long', day: 'numeric', month: 'long' })}</div>
     <h1>${hi}</h1>
     <p class="quote" data-a="q">${esc(d.quotes[d.qi % (d.quotes.length || 1)] || '')}</p>
-    <button class="chips" data-a="hist"><span class="stk">${FLAME}Streak <b>${streak()}</b></span><span>Tento týden <b>${st.week}</b></span><span>Celkem <b>${st.total}</b></span><span>Historie ›</span></button></header>
+    <button class="chips" data-a="hist"><span class="stk">${FLAME}Streak <b>${streak()}</b> týd.</span><span>Tento týden <b>${st.week}</b></span><span>Celkem <b>${st.total}</b></span><span>Historie ›</span></button></header>
   <div class="tabs"><div class="seg">${d.days.map((x) => `<button data-a="tab" data-t="${x.id}" class="${d.tab === x.id ? 'on' : ''}">${esc(dayName(x.name))}</button>`).join('')}</div>
     <button class="mng" data-a="days" aria-label="Moje tréninky"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button></div>
   <div class="prog">${progHTML()}</div>
+  <div class="body">${bodyHTML()}</div>
   ${group()}
   <div class="acts"><button class="btn ghost" data-a="addex">+ Přidat cvik</button><button class="btn" data-a="fin">Dokončit trénink</button></div>`;
   const seg = $('.seg'), on = $('.seg .on');
@@ -244,12 +324,14 @@ $('#app').addEventListener('click', (e) => {
   else if (a === 'set') openSettings();
   else if (a === 'hist') openHistory();
   else if (a === 'days') openDays();
+  else if (a === 'mus') { musId = b.dataset.id || x.id; openMuscles(); }
 });
 $('#app').addEventListener('input', (e) => {
   const f = e.target.dataset.f; if (!f) return;
   const x = find(e.target.closest('.er').dataset.e);
   x[f] = f === 'name' ? e.target.value : e.target.value.replace(',', '.');
   save(); $('.prog').innerHTML = progHTML();
+  if (f === 'name') { $('.body').innerHTML = bodyHTML(); const mu = e.target.closest('.er').querySelector('.mu'); if (mu) mu.textContent = `Partie: ${muText(x)} ›`; }
 });
 
 function finish() {
@@ -258,7 +340,7 @@ function finish() {
   const vol = dn.reduce((a, e) => a + evol(e), 0), sets = dn.reduce((a, e) => a + num(e.s), 0);
   d.log.unshift({ t: Date.now(), type: d.tab, name: dayName(d.days.find((x) => x.id === d.tab).name), ex: dn.length, sets, vol: Math.round(vol) }); d.log = d.log.slice(0, 300);
   list.forEach((e) => { e.d = 0; }); editing = false; save(); render(); window.scrollTo(0, 0);
-  toast(`Trénink hotový. Streak ${streak()}, zvednuto ${fmtKg(vol)} kg.`);
+  toast(`Trénink hotový. Streak ${streak()} týd., zvednuto ${fmtKg(vol)} kg.`);
 }
 
 /* ---------- sheets ---------- */
@@ -273,7 +355,6 @@ function openSettings() {
    <label>Pozadí</label><div class="sw">${BGS.map(([c, n]) => `<button data-bg="${c}" style="background:${c}" class="${d.bg === c ? 'on' : ''}" aria-label="${n}"></button>`).join('')}</div>
    <label>Úvodní fotka (vlastní moodboard)</label><div class="row2"><button class="btn ghost" data-p="pick">Vybrat fotku</button>${d.cover ? '<button class="btn ghost" data-p="del">Odstranit</button>' : ''}</div>
    <label>Motivační hlášky (každá na nový řádek)</label><textarea id="qs" rows="6">${esc(d.quotes.join('\n'))}</textarea>
-   <label>Dny volna, které nezruší streak</label><div class="pl2">${[0, 1, 2, 3].map((n) => `<button data-r="${n}" class="${(d.rest ?? 1) === n ? 'on' : ''}">${n}</button>`).join('')}</div>
    <div class="acts" style="margin:20px 0 0"><button class="btn" data-x>Hotovo</button></div>`);
 }
 function openHistory() {
@@ -325,10 +406,16 @@ $('#sheet').addEventListener('click', (e) => {
     const ids = fresh.map(([n, list]) => addDay(n, list));
     d.tab = ids[0]; editing = false; save(); keep(openDays); return toast(`Přidáno: ${fresh.map(([n]) => n).join(', ')}`);
   }
-  const c = t.closest('[data-c]'), bg = t.closest('[data-bg]'), p = t.closest('[data-p]'), rr = t.closest('[data-r]');
+  const mu = t.closest('[data-mu]');
+  if (mu) {
+    const x = find(musId), set = new Set(muscles(x)[0]), k = mu.dataset.mu;
+    set.has(k) ? set.delete(k) : set.add(k);
+    x.m = [...set]; save(); return keep(openMuscles);
+  }
+  if (t.closest('[data-auto]')) { delete find(musId).m; save(); return keep(openMuscles); }
+  const c = t.closest('[data-c]'), bg = t.closest('[data-bg]'), p = t.closest('[data-p]');
   if (c) { d.accent = c.dataset.c; $('#cc').value = d.accent; }
   else if (bg) d.bg = bg.dataset.bg;
-  else if (rr) d.rest = +rr.dataset.r;
   else if (p) { if (p.dataset.p === 'pick') return $('#pic').click(); d.cover = ''; }
   else return;
   save(); theme(); keep(openSettings);
